@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TerraFlow - Satellite View</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        /* --- THEME VARIABLES --- */
+        :root {
+            /* DARK MODE (Default) */
+            --bg-root: #050505;
+            --bg-sidebar: #0a0a0a;
+            --bg-card: #111111;
+            --bg-panel: #1a1a1a;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --primary-green: #00e676;
+            --shadow-card: 0 4px 20px rgba(0,0,0,0.4);
+            --hover-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        [data-theme="light"] {
+            /* LIGHT MODE */
+            --bg-root: #f0f2f5;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-panel: #ffffff;
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --text-main: #1a1a1a;
+            --text-muted: #666666;
+            --primary-green: #1e8f5a;
+            --shadow-card: 0 2px 12px rgba(0,0,0,0.08);
+            --hover-bg: rgba(0, 0, 0, 0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-root);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--glass-border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 1000;
+            transition: background 0.3s, border-color 0.3s;
+        }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: 12px;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover {
+            background: var(--hover-bg);
+            color: var(--text-main);
+        }
+
+        .nav-item.active {
+            color: var(--primary-green);
+            background: rgba(0, 230, 118, 0.08);
+        }
+        
+        [data-theme="light"] .nav-item.active {
+            background: rgba(30, 143, 90, 0.1);
+        }
+
+        .nav-item i { font-size: 20px; }
+
+        /* --- MAIN LAYOUT --- */
+        .dashboard-content {
+            flex: 1;
+            display: flex;
+            position: relative;
+        }
+
+        /* --- MAP CONTROLS PANEL --- */
+        .map-controls {
+            width: 320px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--glass-border);
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            transition: background 0.3s;
+        }
+
+        .map-controls h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-main);
+        }
+
+        .control-section h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 8px;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* Button Colors */
+        .btn-primary { background: rgba(41, 121, 255, 0.15); color: #2979ff; border-color: rgba(41, 121, 255, 0.3); }
+        .btn-primary:hover { background: rgba(41, 121, 255, 0.25); }
+
+        .btn-success { background: rgba(0, 230, 118, 0.15); color: var(--primary-green); border-color: rgba(0, 230, 118, 0.3); }
+        .btn-success:hover { background: rgba(0, 230, 118, 0.25); }
+
+        .btn-danger { background: rgba(255, 77, 77, 0.15); color: #ff4d4d; border-color: rgba(255, 77, 77, 0.3); }
+        .btn-danger:hover { background: rgba(255, 77, 77, 0.25); }
+
+        .btn-warning { background: rgba(255, 171, 0, 0.15); color: #ffab00; border-color: rgba(255, 171, 0, 0.3); }
+        .btn-warning:hover { background: rgba(255, 171, 0, 0.25); }
+
+        /* Inputs */
+        .input-group { margin-bottom: 12px; }
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary-green);
+        }
+
+        /* Lists & Info */
+        .marker-list {
+            max-height: 150px;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 8px;
+            margin-top: 10px;
+        }
+        .marker-item {
+            padding: 8px;
+            margin-bottom: 4px;
+            background: var(--bg-root);
+            border-radius: 6px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-main);
+        }
+        .info-box {
+            background: var(--bg-card);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-top: 10px;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+            font-weight: 500;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            color: var(--text-muted);
+        }
+
+        /* --- MAP AREA --- */
+        .map-wrapper {
+            flex: 1;
+            position: relative;
+        }
+        #map { width: 100%; height: 100%; z-index: 1; }
+
+        .layer-switcher {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            padding: 8px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 500;
+            border: 1px solid var(--glass-border);
+        }
+        .layer-switcher select {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* Theme Toggle (Top Right) */
+        .theme-btn {
+            position: absolute;
+            top: 20px;
+            right: 140px; /* Positioned left of layer switcher */
+            z-index: 500;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .theme-btn:hover { border-color: var(--primary-green); color: var(--primary-green); }
+
+        @media (max-width: 768px) {
+            .dashboard-content { flex-direction: column; }
+            .sidebar { display: none; } /* Simplified mobile view */
+            .map-controls { width: 100%; height: 40vh; order: 2; }
+            .map-wrapper { height: 60vh; order: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="ph-fill ph-plant" style="color: var(--primary-green); font-size: 28px;"></i>
+            TerraFlow
+        </div>
+        <nav>
+            <a href="index3.html" class="nav-item">
+                <i class="ph ph-squares-four"></i> Overview
+            </a>
+            <a href="monitoring.html" class="nav-item">
+                <i class="ph ph-chart-line-up"></i> Monitoring
+            </a>
+            <a href="infographics.html" class="nav-item">
+                <i class="ph ph-plant"></i> Infographics
+            </a>
+            <a href="forecast.html" class="nav-item">
+                <i class="ph ph-cloud-sun"></i> Forecast
+            </a>
+            <a href="satellite.html" class="nav-item active">
+                <i class="ph ph-globe-hemisphere-west"></i> Satellite View
+            </a>
+        </nav>
+    </aside>
+
+    <div class="dashboard-content">
+        
+        <div class="map-controls">
+            <h2><i class="ph-fill ph-map-trifold"></i> Map Controls</h2>
+            
+            <div class="control-section">
+                <h3>Add Location Marker</h3>
+                <div class="input-group">
+                    <label>Latitude</label>
+                    <input type="number" id="markerLat" placeholder="e.g. 51.505" step="0.0001">
+                </div>
+                <div class="input-group">
+                    <label>Longitude</label>
+                    <input type="number" id="markerLng" placeholder="e.g. -0.09" step="0.0001">
+                </div>
+                <div class="input-group">
+                    <label>Label</label>
+                    <input type="text" id="markerLabel" placeholder="Field Name">
+                </div>
+                
+                <button class="btn btn-primary" onclick="addMarker()">
+                    <i class="ph-bold ph-map-pin-plus"></i> Add Marker
+                </button>
+                <button class="btn btn-success" id="clickModeBtn" onclick="addMarkerByClick()">
+                    <i class="ph-bold ph-cursor-click"></i> Click on Map to Add
+                </button>
+                
+                <div class="marker-list" id="markerList"></div>
+            </div>
+
+            <div class="control-section">
+                <h3>Path Planning</h3>
+                <button class="btn btn-warning" id="routeBtn" onclick="startDrawingRoute()">
+                    <i class="ph-bold ph-path"></i> Start Drawing Route
+                </button>
+                <button class="btn btn-danger" onclick="clearRoute()">
+                    <i class="ph-bold ph-trash"></i> Clear Route
+                </button>
+                <div class="info-box">
+                    <strong>Tip:</strong> Click "Start Drawing" then tap multiple points on the map to measure distance or plan irrigation lines.
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>Actions</h3>
+                <button class="btn btn-primary" onclick="fitToMarkers()">
+                    <i class="ph-bold ph-corners-out"></i> Fit to View
+                </button>
+                <button class="btn btn-danger" onclick="clearAll()">
+                    <i class="ph-bold ph-eraser"></i> Clear All Data
+                </button>
+            </div>
+
+            <div class="status" id="status">System Ready</div>
+        </div>
+
+        <div class="map-wrapper">
+            <button class="theme-btn" id="theme-toggle" title="Toggle Theme">
+                <i class="ph ph-moon"></i>
+            </button>
+
+            <div class="layer-switcher">
+                <select id="layerSelect" onchange="changeLayer()">
+                    <option value="satellite">Satellite View</option>
+                    <option value="street">Street Map</option>
+                    <option value="terrain">Terrain</option>
+                    <option value="dark">Dark Map</option>
+                </select>
+            </div>
+            
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        /* --- 1. THEME TOGGLE LOGIC --- */
+        const toggleBtn = document.getElementById('theme-toggle');
+        const toggleIcon = toggleBtn.querySelector('i');
+        const html = document.documentElement;
+
+        const currentTheme = localStorage.getItem('theme') || 'dark';
+        applyTheme(currentTheme);
+
+        toggleBtn.addEventListener('click', () => {
+            const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            applyTheme(newTheme);
+        });
+
+        function applyTheme(theme) {
+            html.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            if(theme === 'dark') {
+                toggleIcon.className = 'ph ph-moon';
+                // Optional: Auto switch map to dark or satellite in dark mode
+                if(map) changeLayer('satellite'); 
+            } else {
+                toggleIcon.className = 'ph ph-sun';
+            }
+        }
+
+        /* --- 2. MAP LOGIC --- */
+        let map = L.map('map').setView([18.5133, 73.9244], 15);
+        
+        const layers = {
+            satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri', maxZoom: 19
+            }),
+            street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: 'OpenStreetMap', maxZoom: 19
+            }),
+            terrain: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: 'OpenTopoMap', maxZoom: 17
+            }),
+            dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: 'CartoDB', maxZoom: 19
+            })
+        };
+
+        let currentLayer = layers.satellite;
+        currentLayer.addTo(map);
+
+        let markers = [];
+        let routePoints = [];
+        let routePolyline = null;
+        let isDrawingRoute = false;
+        let clickModeActive = false;
+
+        function changeLayer(forceLayer) {
+            const selectedValue = forceLayer || document.getElementById('layerSelect').value;
+            // Sync dropdown if forced
+            if(forceLayer) document.getElementById('layerSelect').value = forceLayer;
+            
+            map.removeLayer(currentLayer);
+            currentLayer = layers[selectedValue];
+            currentLayer.addTo(map);
+        }
+
+        function addMarker() {
+            const lat = parseFloat(document.getElementById('markerLat').value);
+            const lng = parseFloat(document.getElementById('markerLng').value);
+            const label = document.getElementById('markerLabel').value || `Point ${markers.length + 1}`;
+
+            if (isNaN(lat) || isNaN(lng)) {
+                updateStatus('Invalid coordinates!', true);
+                return;
+            }
+            createMarker(lat, lng, label);
+            updateStatus(`Added: ${label}`);
+        }
+
+        function createMarker(lat, lng, label) {
+            const marker = L.marker([lat, lng]).addTo(map)
+                .bindPopup(`<b>${label}</b><br>${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+            
+            markers.push({ marker, label, lat, lng });
+            updateMarkerList();
+            map.setView([lat, lng], 16);
+        }
+
+        function addMarkerByClick() {
+            clickModeActive = !clickModeActive;
+            const btn = document.getElementById('clickModeBtn');
+            
+            if (clickModeActive) {
+                updateStatus('Tap on map to place marker');
+                btn.innerHTML = '<i class="ph-bold ph-x"></i> Cancel Mode';
+                btn.className = 'btn btn-danger';
+                map.getContainer().style.cursor = 'crosshair';
+            } else {
+                updateStatus('Ready');
+                btn.innerHTML = '<i class="ph-bold ph-cursor-click"></i> Click on Map to Add';
+                btn.className = 'btn btn-success';
+                map.getContainer().style.cursor = '';
+            }
+        }
+
+        map.on('click', function(e) {
+            if (clickModeActive) {
+                const label = prompt('Name this location:', `Field ${markers.length + 1}`);
+                if (label !== null) {
+                    createMarker(e.latlng.lat, e.latlng.lng, label || `Point`);
+                }
+                addMarkerByClick(); // Turn off after adding
+            } else if (isDrawingRoute) {
+                addRoutePoint(e.latlng.lat, e.latlng.lng);
+            }
+        });
+
+        function updateMarkerList() {
+            const listDiv = document.getElementById('markerList');
+            listDiv.innerHTML = '';
+            markers.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'marker-item';
+                div.innerHTML = `
+                    <span>${item.label}</span>
+                    <i class="ph-bold ph-trash" style="cursor:pointer; color:#ff4d4d;" onclick="removeMarker(${index})"></i>
+                `;
+                listDiv.appendChild(div);
+            });
+        }
+
+        function removeMarker(index) {
+            map.removeLayer(markers[index].marker);
+            markers.splice(index, 1);
+            updateMarkerList();
+        }
+
+        function startDrawingRoute() {
+            isDrawingRoute = !isDrawingRoute;
+            const btn = document.getElementById('routeBtn');
+            
+            if (isDrawingRoute) {
+                updateStatus('Click map to draw path');
+                btn.innerHTML = '<i class="ph-bold ph-stop-circle"></i> Stop Drawing';
+                btn.className = 'btn btn-danger';
+                map.getContainer().style.cursor = 'crosshair';
+            } else {
+                updateStatus('Route saved');
+                btn.innerHTML = '<i class="ph-bold ph-path"></i> Start Drawing Route';
+                btn.className = 'btn btn-warning';
+                map.getContainer().style.cursor = '';
+            }
+        }
+
+        function addRoutePoint(lat, lng) {
+            routePoints.push([lat, lng]);
+            
+            // Small dot for waypoint
+            L.circleMarker([lat, lng], {
+                radius: 4, fillColor: '#2979ff', color: '#fff', weight: 2, fillOpacity: 1
+            }).addTo(map);
+            
+            if (routePolyline) map.removeLayer(routePolyline);
+            
+            routePolyline = L.polyline(routePoints, {
+                color: '#00e676', weight: 4, dashArray: '10, 10'
+            }).addTo(map);
+        }
+
+        function clearRoute() {
+            routePoints = [];
+            if (routePolyline) {
+                map.removeLayer(routePolyline);
+                routePolyline = null;
+            }
+            // Remove dots
+            map.eachLayer(layer => {
+                if (layer instanceof L.CircleMarker) map.removeLayer(layer);
+            });
+            if(isDrawingRoute) startDrawingRoute();
+            updateStatus('Route cleared');
+        }
+
+        function clearAll() {
+            if(confirm("Delete all markers and routes?")) {
+                markers.forEach(m => map.removeLayer(m.marker));
+                markers = [];
+                updateMarkerList();
+                clearRoute();
+                updateStatus('Map cleared');
+            }
+        }
+
+        function fitToMarkers() {
+            if (markers.length === 0) return updateStatus('No markers found', true);
+            const group = L.featureGroup(markers.map(m => m.marker));
+            map.fitBounds(group.getBounds().pad(0.2));
+        }
+
+        function updateStatus(msg, isError = false) {
+            const el = document.getElementById('status');
+            el.innerText = msg;
+            el.style.color = isError ? '#ff4d4d' : 'var(--text-muted)';
+            setTimeout(() => {
+                el.innerText = 'System Ready';
+                el.style.color = 'var(--text-muted)';
+            }, 3000);
+        }
+
+        // Init: Add default marker
+      createMarker(18.571667,73.650302, 'Pune Agri-Research Center');
+    </script>
+</body>
+</html>

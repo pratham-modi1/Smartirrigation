@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriVision Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* --- VARIABLES --- */
+        :root {
+            /* DARK MODE */
+            --bg-root: #050505;
+            --bg-sidebar: #0a0a0a;
+            --bg-card: #111111;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --shadow-card: 0 4px 20px rgba(0,0,0,0.4);
+            
+            --accent-red: #ff4d4d;
+            --accent-green: #00e676;
+            --accent-orange: #ffab00;
+            --accent-blue: #2979ff;
+            --accent-purple: #d500f9;
+            --card-radius: 16px;
+            
+            --gauge-track: #222;
+            --sidebar-border: 1px solid var(--glass-border);
+            --overlay-esp: linear-gradient(90deg, rgba(0,0,0,0.95) 20%, rgba(0,0,0,0.7) 100%);
+            --sidebar-bg-img: none;
+            
+            --status-bg: rgba(0, 230, 118, 0.1);
+            --status-text: #00e676;
+        }
+
+        /* LIGHT MODE */
+        [data-theme="light"] {
+            --bg-root: #F2F3EE;        
+            --bg-sidebar: #FFFFFF;     
+            --bg-card: #FFFFFF;        
+            --glass-border: #E6E6E6;   
+            --text-main: #1A202C;      
+            --text-muted: #718096;     
+            --shadow-card: 0 2px 12px rgba(0,0,0,0.04); 
+            
+            --accent-green: #2F9E44;   
+            --accent-red: #E03131;
+            --accent-orange: #F08C00;
+            --accent-blue: #3b82f6;
+            --accent-purple: #9c36b5;
+            
+            --gauge-track: #E2E8F0;
+            --sidebar-border: none;
+            --overlay-esp: linear-gradient(90deg, rgba(255,255,255,0.95) 30%, rgba(255,255,255,0.6) 100%);
+            --sidebar-bg-img: url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1000&auto=format&fit=crop'); 
+            
+            --status-bg: rgba(47, 158, 68, 0.1);
+            --status-text: #2F9E44;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-root);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            transition: 0.4s ease;
+        }
+
+        h1, h2, h3, .brand, .value-large { font-family: 'Outfit', sans-serif; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--glass-border);
+            padding: 24px;
+            display: flex; flex-direction: column;
+            transition: 0.4s; position: relative; z-index: 1;
+        }
+
+        .sidebar::before {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 300px;
+            background-image: var(--sidebar-bg-img); background-size: cover; background-position: center bottom;
+            opacity: 0.4; z-index: -1;
+            mask-image: linear-gradient(to top, black 0%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to top, black 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .brand { 
+            font-size: 24px; font-weight: 700; color: var(--text-main); 
+            display: flex; flex-direction: column; gap: 4px; margin-bottom: 40px; 
+        }
+        .brand-logo { display: flex; align-items: center; gap: 10px; }
+        .tagline { font-size: 11px; font-weight: 400; color: var(--text-muted); font-family: 'Inter', sans-serif; margin-left: 34px; letter-spacing: 0.5px; }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px;
+            color: var(--text-muted); font-size: 14px; font-weight: 500; cursor: pointer; transition: 0.2s; margin-bottom: 4px;
+            text-decoration: none;
+        }
+        .nav-item:visited { color: var(--text-muted); }
+        .nav-item:hover:not(.active) { background: rgba(128,128,128,0.08); color: var(--text-main); transform: translateX(4px); }
+        .nav-item.active { 
+            background: linear-gradient(90deg, rgba(46, 204, 113, 0.15) 0%, transparent 100%);
+            border-left: 3px solid var(--accent-green); color: var(--accent-green); font-weight: 600;
+        }
+        .nav-item i { font-size: 20px; }
+
+        /* --- MAIN --- */
+        .main-content {
+            flex: 1; padding: 30px 40px; overflow-y: auto; display: flex; flex-direction: column; gap: 25px;
+            background: var(--bg-root); transition: 0.4s;
+        }
+
+        /* --- HEADER --- */
+        .top-header { 
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+        }
+        .header-left h1 { font-size: 28px; font-weight: 700; margin: 0; }
+        .header-left p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+        .header-right { display: flex; align-items: center; gap: 20px; }
+
+        .status-chip {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--status-bg); color: var(--status-text);
+            padding: 8px 14px; border-radius: 20px;
+            font-size: 12px; font-weight: 600; border: 1px solid var(--status-bg);
+        }
+        .pulse-dot {
+            width: 8px; height: 8px; background-color: var(--status-text); border-radius: 50%;
+            box-shadow: 0 0 0 rgba(0, 230, 118, 0.4); animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(0, 230, 118, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
+        }
+
+        .header-icons { display: flex; gap: 15px; color: var(--text-muted); font-size: 20px; align-items: center; }
+        .icon-btn:hover { color: var(--text-main); transform: scale(1.1); cursor: pointer; transition: 0.2s; }
+        [data-theme="light"] .ph-bell { display: none; } 
+
+        /* --- GRID --- */
+        .grid-container { 
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr); 
+            grid-template-rows: 150px 340px 100px 100px; /* Adjusted last row height */
+            gap: 24px; 
+        }
+
+        .card {
+            background: var(--bg-card); border: 1px solid var(--glass-border); border-radius: var(--card-radius);
+            position: relative; overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: var(--shadow-card); transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.08); }
+
+        /* Metrics */
+        .metric-card { padding: 24px; }
+        .card-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+        .mini-chart { position: absolute; bottom: 0; left: 0; width: 100%; height: 70%; z-index: 1; opacity: 0.9; pointer-events: none; }
+        .mini-chart path, .mini-chart rect, .mini-chart circle { transition: all 0.5s ease; }
+        .card-label { font-size: 14px; font-weight: 500; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+        .icon-red { color: var(--accent-red); } .icon-blue { color: var(--accent-blue); } .icon-green { color: var(--accent-green); } .icon-orange { color: var(--accent-orange); }
+        .value-large { font-size: 46px; font-weight: 700; letter-spacing: -1.5px; }
+        .badge { font-size: 11px; padding: 4px 10px; border-radius: 6px; font-weight: 700; text-transform: uppercase; width: fit-content; margin-top: 5px; }
+        .badge.red { background: rgba(255, 77, 77, 0.15); color: var(--accent-red); }
+        .badge.green { background: rgba(0, 230, 118, 0.15); color: var(--accent-green); }
+        .badge.orange { background: rgba(255, 171, 0, 0.15); color: var(--accent-orange); }
+
+        .field-card { grid-column: span 2; padding: 0; }
+        .field-bg { width: 100%; height: 100%; object-fit: cover; background: linear-gradient(45deg, #1a2e1a, #0d1117); transition: 0.5s; }
+        .field-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 24px; background: linear-gradient(to top, rgba(0,0,0,0.9) 10%, transparent 100%); z-index: 2; color: #fff; }
+
+        /* Gauge */
+        .gauge-card { grid-column: span 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .gauge-container { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .gauge-svg { width: 180px; height: 100px; overflow: visible; }
+        .gauge-bg-path { fill: none; stroke: var(--gauge-track); stroke-width: 18; stroke-linecap: round; }
+        .gauge-fill-path { fill: none; stroke: url(#gaugeGradient); stroke-width: 18; stroke-linecap: round; stroke-dasharray: 251; stroke-dashoffset: 251; transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        .gauge-value { font-size: 36px; font-weight: 800; margin-top: -30px; color: var(--text-main); transition: 0.3s; }
+        .gauge-label { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Panel Styles */
+        .panel-header { font-size: 16px; font-weight: 600; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 10px; }
+        .progress-container { width: 100%; margin-bottom: 15px; }
+        .progress-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; color: var(--text-muted); font-weight: 500; }
+        .progress-track { width: 100%; height: 8px; background: var(--glass-border); border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+        
+        .next-water-card {
+            background: rgba(41, 121, 255, 0.08); 
+            border: 1px solid rgba(41, 121, 255, 0.2);
+            color: var(--accent-blue); 
+            padding: 12px; 
+            border-radius: 12px; 
+            font-size: 13px; 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            margin-top: auto;
+        }
+
+        .small-stat-card { padding: 24px; display: flex; flex-direction: column; justify-content: center; }
+        
+        /* FULL WIDTH ESP CARD */
+        .esp-card { 
+            grid-column: span 4; /* STRETCHED TO FULL WIDTH */
+            background-size: cover; 
+            background-position: center; 
+        }
+        .esp-overlay { 
+            width: 100%; 
+            height: 100%; 
+            background: var(--overlay-esp); 
+            padding: 0 40px; /* Horizontal padding for wide layout */
+            display: flex; 
+            align-items: center; /* Vertically center */
+            justify-content: space-between; /* Spread content apart */
+            color: var(--text-main); 
+        }
+
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .dot-green { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+        svg { overflow: visible; } path { vector-effect: non-scaling-stroke; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo">
+                <i class="ph-fill ph-plant" style="color: var(--accent-green); font-size: 28px;"></i> 
+                TerraFlow
+            </div>
+            <div class="tagline">Cultivating Intelligence</div>
+        </div>
+        <nav>
+            <a href="index3.html" class="nav-item active">
+                <i class="ph ph-squares-four"></i> Overview
+            </a>
+            <a href="monitoring.html" class="nav-item">
+                <i class="ph ph-chart-line-up"></i> Monitoring
+            </a>
+            <a href="infographics.html" class="nav-item">
+                <i class="ph ph-plant"></i> Infographics
+            </a>
+            <a href="forecast.html" class="nav-item">
+                <i class="ph ph-cloud-sun"></i> Forecast
+            </a>
+            <a href="satellite.html" class="nav-item">
+                <i class="ph ph-globe-hemisphere-west"></i> Satellite View
+            </a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-header">
+            <div class="header-left">
+                <h1>Overview</h1>
+                <p id="date-display">Fetching date...</p>
+            </div>
+            
+            <div class="header-right">
+                <div class="status-chip">
+                    <div class="pulse-dot"></div>
+                    <span>Live Data Feed</span>
+                </div>
+
+                <div class="header-icons">
+                    <i class="ph ph-moon icon-btn" id="theme-btn" onclick="toggleTheme()" title="Toggle Theme"></i>
+                    <i class="ph ph-user-circle icon-btn"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-container">
+
+            <div class="card metric-card">
+                <div class="card-content">
+                    <div class="card-label"><span>Temperature</span><i class="ph-fill ph-thermometer-simple icon-red" style="font-size: 24px;"></i></div>
+                    <div><div class="value-large" id="temp-val">--°C</div><div class="badge red" id="temp-badge">Loading...</div></div>
+                </div>
+                <div class="mini-chart">
+                    <svg width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
+                        <defs><linearGradient id="redGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff4d4d" stop-opacity="0.4"/><stop offset="100%" stop-color="#ff4d4d" stop-opacity="0"/></linearGradient></defs>
+                        <path id="temp-path-fill" d="" fill="url(#redGrad)"/>
+                        <path id="temp-path-stroke" d="" fill="none" stroke="#ff4d4d" stroke-width="3"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card metric-card">
+                <div class="card-content">
+                    <div class="card-label"><span>Humidity</span><i class="ph-fill ph-drop icon-blue" style="font-size: 24px;"></i></div>
+                    <div><div class="value-large" id="humid-val">--%</div><div class="badge green" id="humid-badge">Loading...</div></div>
+                </div>
+                <div class="mini-chart">
+                    <svg width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
+                        <defs><linearGradient id="greenGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00e676" stop-opacity="0.4"/><stop offset="100%" stop-color="#00e676" stop-opacity="0"/></linearGradient></defs>
+                        <path id="humid-path-fill" d="" fill="url(#greenGrad)"/>
+                        <path id="humid-path-stroke" d="" fill="none" stroke="#00e676" stroke-width="3"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card metric-card">
+                 <div class="card-content">
+                    <div class="card-label"><span>Soil Moisture</span><i class="ph-fill ph-plant icon-green" style="font-size: 24px;"></i></div>
+                    <div><div class="value-large" id="soil-val">--%</div><div class="badge red" id="soil-badge">Loading...</div></div>
+                </div>
+                 <div class="mini-chart">
+                      <svg width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
+                        <path d="M0,35 L20,32 L40,34 L60,20 L80,15 L100,5" fill="none" stroke="var(--accent-green)" stroke-width="3" stroke-opacity="0.5"/>
+                        <circle id="soil-circle" cx="0" cy="35" r="5" fill="var(--accent-green)" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card metric-card">
+                 <div class="card-content">
+                    <div class="card-label"><span>Tank Level</span><i class="ph-fill ph-cylinder icon-orange" style="font-size: 24px;"></i></div>
+                    <div><div class="value-large" id="tank-val">--%</div><div class="badge orange" id="tank-badge">Loading...</div></div>
+                </div>
+                <div class="mini-chart">
+                    <svg width="100%" height="100%" viewBox="0 0 100 40" preserveAspectRatio="none">
+                         <path d="M0,25 L100,25" fill="none" stroke="var(--accent-orange)" stroke-width="2" stroke-dasharray="6 4" stroke-opacity="0.5"/>
+                         <rect id="tank-fill" x="0" y="40" width="100" height="0" fill="var(--accent-orange)" opacity="0.3" />
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card field-card">
+                <img src="images/field.jpg" class="field-bg" alt="Rice Field">
+                <div class="field-overlay">
+                    <h3 style="font-size: 18px; margin-bottom: 6px;">Live Field Status</h3>
+                    <p style="font-size: 13px; opacity: 0.9; margin-bottom: 12px;" id="field-summary">Loading sensors...</p>
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; opacity: 0.9;">
+                        <span>Last Updated: Live</span>
+                        <span><span class="dot dot-green"></span> ESP32 Status: Online</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card gauge-card">
+                <div style="width: 100%; text-align: left; margin-bottom: 10px; font-size: 14px; font-weight: 500; color: var(--text-muted);">Farm Health</div>
+                <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 200 120">
+                        <defs>
+                            <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#ff4d4d;stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:#ffab00;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#00e676;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <path class="gauge-bg-path" d="M 20 100 A 80 80 0 0 1 180 100" />
+                        <path id="gauge-fill-path" class="gauge-fill-path" d="M 20 100 A 80 80 0 0 1 180 100" />
+                    </svg>
+                    <div class="gauge-value" id="health-val">--%</div>
+                    <div class="gauge-label" id="health-status">Calculating</div>
+                </div>
+            </div>
+
+            <div class="card" style="grid-column: span 1; grid-row: span 2; padding: 24px; display: flex; flex-direction: column;">
+                <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+                    <span>Active Cultivation</span>
+                    <i class="ph ph-pencil-simple" style="color:var(--text-muted); cursor:pointer;"></i>
+                </div>
+                
+                <div style="flex:1;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <i class="ph-fill ph-grains" style="font-size:24px; color:var(--accent-orange);"></i>
+                            <div>
+                                <span style="font-size: 18px; font-weight:700; display:block; line-height:1;">Rice</span>
+                                <span style="font-size: 11px; color:var(--text-muted);">Season 2026</span>
+                            </div>
+                        </div>
+                        <div class="badge green">Vegetative</div>
+                    </div>
+
+                    <div class="progress-container">
+                        <div class="progress-header">
+                            <span>Cycle Progress</span>
+                            <span>Day 45 of 120</span>
+                        </div>
+                        <div class="progress-track" style="background:var(--glass-border); border-radius:10px; overflow:hidden;">
+                            <div class="progress-fill" style="width: 37.5%; background: var(--accent-green); height:8px; border-radius:10px;"></div>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 5px;">
+                        Estimated Harvest: April 15, 2026
+                    </div>
+                </div>
+
+                <div class="next-water-card">
+                    <i class="ph-fill ph-drop" style="font-size:24px;"></i>
+                    <div>
+                        <div style="font-weight: 600; color:var(--text-main);">Next Watering</div>
+                        <div style="font-size: 11px; opacity: 0.9;">Schedule: Today, 6:00 PM</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card small-stat-card"><div class="card-label">Cultivated Area <i class="ph-fill ph-leaf icon-green" style="font-size: 22px;"></i></div><div class="value-large" style="font-size: 32px;">2.5 <span style="font-size: 16px; color: var(--text-muted); font-weight:500;">Acres</span></div></div>
+            <div class="card small-stat-card"><div class="card-label">Active Zones <i class="ph-fill ph-map-pin icon-green" style="font-size: 22px;"></i></div><div class="value-large" style="font-size: 32px;">3 <span style="font-size: 16px; color: var(--text-muted); font-weight:500;">Zones</span></div></div>
+            <div class="card small-stat-card"><div class="card-label">Water Availability <i class="ph-fill ph-drop-half icon-orange" style="font-size: 22px;"></i></div><div class="value-large" style="font-size: 28px; color: var(--accent-orange);">Moderate</div></div>
+
+            <div class="card esp-card" style="background-image: url('https://images.unsplash.com/photo-1599940824399-b87987ce0799?q=80&w=2940&auto=format&fit=crop');">
+                <div class="esp-overlay">
+                    <div style="display: flex; align-items: center; gap: 20px;">
+                        <div style="width: 44px; height: 44px; background: rgba(0,230,118,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent-green);">
+                            <i class="ph-fill ph-broadcast" style="font-size: 24px;"></i>
+                        </div>
+                        <div>
+                            <div style="font-size: 18px; font-weight: 700; margin-bottom: 2px;">ESP32 Gateway Status</div>
+                            <div style="font-size: 13px; opacity: 0.8;">Firmware v2.4.1 • Signal: Strong (-42dBm)</div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: right;">
+                        <div style="font-weight: 700; font-size: 22px; color: var(--accent-green); display:flex; align-items:center; gap:8px; justify-content: flex-end;">
+                            <span class="dot dot-green"></span> Online
+                        </div>
+                        <div style="font-size: 12px; opacity: 0.8;">Last Sync: Live Feed Active</div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMlk1YOLNulxVoIaORWZKmvgvjch3DH7A",
+            authDomain: "smartirrigation-632d1.firebaseapp.com",
+            databaseURL: "https://smartirrigation-632d1-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "smartirrigation-632d1",
+            storageBucket: "smartirrigation-632d1.firebasestorage.app",
+            messagingSenderId: "731119343863",
+            appId: "1:731119343863:web:86e7219033e48d32e05bf2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const sensorsRef = ref(db, 'SmartIrrigation');
+
+        const history = { temp: new Array(10).fill(25), humid: new Array(10).fill(50) };
+
+        function updateGraphHistory(type, newVal) {
+            history[type].shift(); history[type].push(newVal);
+        }
+
+        function generatePath(data, maxVal) {
+            let d = "M0," + (40 - (data[0] / maxVal * 35));
+            const step = 100 / (data.length - 1);
+            for (let i = 1; i < data.length; i++) {
+                const x = i * step; const y = 40 - (data[i] / maxVal * 35);
+                d += ` L${x},${y}`;
+            }
+            return d;
+        }
+
+        function calculateHealth(temp, humid, soil, water) {
+            let score = 100;
+            score -= Math.abs(temp - 25) * 1.5;
+            score -= Math.abs(humid - 60) * 0.5;
+            score -= Math.abs(soil - 70) * 1.2;
+            if(water < 20) score -= 25;
+            if(temp > 45) score -= 20;
+            return Math.max(0, Math.min(100, Math.round(score)));
+        }
+
+        onValue(sensorsRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                const temp = data.Temperature || 0;
+                const humid = data.Humidity || 0;
+                const soil = data.SoilMoisture || 0;
+                const tank = data.TankLevel|| 0; 
+
+                document.getElementById('temp-val').innerText = temp + "°C";
+                document.getElementById('humid-val').innerText = humid + "%";
+                document.getElementById('soil-val').innerText = soil + "%";
+                document.getElementById('tank-val').innerText = tank + "%";
+                document.getElementById('field-summary').innerText = `Temp ${temp}°C • Humidity ${humid}% • Soil ${soil}%`;
+
+                const tBadge = document.getElementById('temp-badge');
+                if (temp > 35) { tBadge.innerText = "High Heat"; tBadge.className = "badge red"; } else { tBadge.innerText = "Normal"; tBadge.className = "badge green"; }
+                
+                const sBadge = document.getElementById('soil-badge');
+                if (soil < 30) { sBadge.innerText = "Dry"; sBadge.className = "badge red"; } else { sBadge.innerText = "Moist"; sBadge.className = "badge green"; }
+
+                updateGraphHistory('temp', temp);
+                const tempLine = generatePath(history.temp, 60);
+                document.getElementById('temp-path-stroke').setAttribute('d', tempLine);
+                document.getElementById('temp-path-fill').setAttribute('d', tempLine + " V40 H0 Z");
+
+                updateGraphHistory('humid', humid);
+                const humidLine = generatePath(history.humid, 100);
+                document.getElementById('humid-path-stroke').setAttribute('d', humidLine);
+                document.getElementById('humid-path-fill').setAttribute('d', humidLine + " V40 H0 Z");
+
+                document.getElementById('soil-circle').setAttribute('cx', soil);
+                document.getElementById('soil-circle').setAttribute('cy', 35 - (soil/100 * 15)); 
+
+                const tankHeight = (tank / 100) * 40;
+                document.getElementById('tank-fill').setAttribute('y', 40 - tankHeight);
+                document.getElementById('tank-fill').setAttribute('height', tankHeight);
+
+                const healthScore = calculateHealth(temp, humid, soil, tank);
+                const healthVal = document.getElementById('health-val');
+                const healthStatus = document.getElementById('health-status');
+                const gaugeFillPath = document.getElementById('gauge-fill-path');
+
+                healthVal.innerText = healthScore + "%";
+                
+                if(healthScore < 40) { healthStatus.innerText = "Critical"; healthStatus.style.color = "var(--accent-red)"; } 
+                else if(healthScore < 70) { healthStatus.innerText = "Moderate"; healthStatus.style.color = "var(--accent-orange)"; } 
+                else { healthStatus.innerText = "Excellent"; healthStatus.style.color = "var(--accent-green)"; }
+
+                const maxOffset = 251; 
+                const currentOffset = maxOffset - (maxOffset * (healthScore / 100));
+                gaugeFillPath.style.strokeDashoffset = currentOffset;
+            }
+        });
+    </script>
+    
+    <script>
+        function updateDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('date-display').innerText = now.toLocaleDateString('en-US', options);
+        }
+        updateDate();
+
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('theme-btn');
+            icon.className = theme === 'dark' ? "ph ph-moon icon-btn" : "ph ph-sun icon-btn";
+        }
+    </script>
+
+    
+</body>
+</html>

@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TerraFlow - Live Weather Forecast</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* ===== THEME VARIABLES & RESET ===== */
+    :root {
+      /* Core Colors */
+      --primary-green: #00e676; /* Bright green for dark mode */
+      --dark-green: #2D6A4F;
+      
+      /* Dark Theme (Default) */
+      --bg-root: #050505;
+      --bg-sidebar: #0a0a0a;
+      --bg-card: #111111;
+      --bg-header: #111111;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-main: #ffffff;
+      --text-muted: #888888;
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+      --hover-bg: rgba(255, 255, 255, 0.05);
+      
+      /* Weather Specific */
+      --bg-tile: #1a1a1a;
+      --bg-forecast: #151515;
+      --border-color: #333;
+      --suggestion-bg: rgba(0, 230, 118, 0.1);
+      --suggestion-border: #00e676;
+      --suggestion-text: #69f0ae;
+    }
+
+    [data-theme="light"] {
+      /* Light Theme Overrides */
+      --primary-green: #1e8f5a; /* Darker green for light mode text */
+      
+      --bg-root: #f5f5f5;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-header: rgba(255, 255, 255, 0.95);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --text-main: #333333;
+      --text-muted: #666666;
+      --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.1);
+      --hover-bg: rgba(0, 0, 0, 0.05);
+
+      /* Weather Specific */
+      --bg-tile: rgba(255, 255, 255, 0.95);
+      --bg-forecast: linear-gradient(135deg, #f8fafb 0%, #e8f4f8 100%);
+      --border-color: #e0e0e0;
+      --suggestion-bg: linear-gradient(135deg, #e8f7ef 0%, #d4edda 100%);
+      --suggestion-border: #1e8f5a;
+      --suggestion-text: #155724;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-root);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--glass-border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: background 0.3s, border-color 0.3s;
+      z-index: 100;
+    }
+
+    .brand {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      margin-bottom: 4px;
+      transition: all 0.2s;
+    }
+
+    .nav-item:hover {
+      background: var(--hover-bg);
+      color: var(--text-main);
+    }
+
+    /* Active state styling */
+    .nav-item.active {
+      color: var(--primary-green);
+      background: rgba(0, 230, 118, 0.08); /* Green tint */
+    }
+    
+    /* Adjust active state color for light mode specifically if needed */
+    [data-theme="light"] .nav-item.active {
+        color: #1e8f5a;
+        background: rgba(30, 143, 90, 0.1);
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+      flex: 1;
+      padding: 30px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* Top Controls (Theme Toggle) */
+    .top-controls {
+      position: absolute;
+      top: 30px;
+      right: 40px;
+      z-index: 100;
+    }
+
+    .theme-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.05);
+      border-color: var(--primary-green);
+    }
+
+    /* ===== WEATHER DASHBOARD STYLES ===== */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding-top: 20px;
+    }
+
+    .page-header {
+      background: var(--bg-header);
+      color: var(--primary-green);
+      padding: 25px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 800;
+      font-family: 'Outfit', sans-serif;
+      border-radius: 15px;
+      margin-bottom: 25px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--glass-border);
+    }
+
+    .location-section {
+      background: var(--bg-tile);
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--glass-border);
+      padding: 30px;
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .location-name {
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--primary-green);
+      margin-bottom: 10px;
+    }
+
+    .main-temp {
+      font-size: 72px;
+      font-weight: bold;
+      color: var(--text-main);
+      margin: 15px 0;
+    }
+
+    .main-condition {
+      font-size: 24px;
+      color: var(--text-muted);
+      text-transform: capitalize;
+      margin-bottom: 10px;
+    }
+
+    .weather-icon-large {
+      font-size: 80px;
+      margin: 15px 0;
+    }
+
+    .suggestion {
+      margin-top: 20px;
+      padding: 20px;
+      background: var(--suggestion-bg);
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--suggestion-text);
+      border-left: 5px solid var(--suggestion-border);
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    .detail-tile {
+      background: var(--bg-tile);
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--glass-border);
+      transition: transform 0.3s, box-shadow 0.3s;
+      border-top: 4px solid var(--primary-green);
+    }
+
+    .detail-tile:hover {
+      transform: translateY(-5px);
+    }
+
+    .detail-tile-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15px;
+    }
+
+    .detail-tile-title {
+      font-size: 14px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+    }
+
+    .detail-tile-icon { font-size: 28px; }
+
+    .detail-tile-value {
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--primary-green);
+      margin: 10px 0;
+    }
+
+    .detail-tile-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .detail-tile-description {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+      opacity: 0.8;
+    }
+
+    /* Forecast Section */
+    .forecast-section {
+      background: var(--bg-tile);
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--glass-border);
+      padding: 30px;
+      margin-bottom: 25px;
+    }
+
+    .forecast-title {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 25px;
+      text-align: center;
+      color: var(--primary-green);
+    }
+
+    .forecast-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 15px;
+    }
+
+    .forecast-day {
+      background: var(--bg-forecast);
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.3s;
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    .forecast-day:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary-green);
+    }
+
+    .forecast-date {
+      font-size: 16px;
+      font-weight: bold;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .forecast-date-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .forecast-icon { font-size: 40px; margin: 10px 0; }
+
+    .forecast-temp {
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--primary-green);
+      margin: 8px 0;
+    }
+
+    .forecast-temp-range {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .forecast-rain {
+      font-size: 13px;
+      color: #4a90e2;
+      margin-top: 10px;
+      font-weight: 600;
+      background: rgba(74, 144, 226, 0.1);
+      padding: 4px 8px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    .forecast-description {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-transform: capitalize;
+    }
+
+    /* Specific Indicators */
+    .visibility-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--border-color);
+      border-radius: 4px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .visibility-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-green) 0%, #4caf50 100%);
+      border-radius: 4px;
+      transition: width 0.5s;
+    }
+
+    .pressure-indicator {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      display: inline-block;
+      font-weight: 600;
+    }
+    .pressure-low { background: rgba(244, 67, 54, 0.1); color: #f44336; }
+    .pressure-normal { background: rgba(76, 175, 80, 0.1); color: #4caf50; }
+    .pressure-high { background: rgba(255, 152, 0, 0.1); color: #ff9800; }
+
+    .wind-direction {
+      display: inline-block;
+      margin-left: 5px;
+      font-size: 20px;
+      transform-origin: center;
+      transition: transform 0.3s;
+      vertical-align: middle;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-root); }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #444; }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; /* Mobile handling typically requires a hamburger menu, keeping simple for now */ }
+      .main-content { padding: 15px; }
+      .main-temp { font-size: 56px; }
+      .forecast-container { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+
+<body>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="ph-fill ph-plant" style="color: var(--primary-green); font-size: 28px;"></i>
+      TerraFlow
+    </div>
+
+   <nav>
+    <a href="index3.html" class="nav-item">
+        <i class="ph ph-squares-four"></i> Overview
+    </a>
+    
+    <a href="monitoring.html" class="nav-item">
+        <i class="ph ph-chart-line-up"></i> Monitoring
+    </a>
+
+    <a href="infographics.html" class="nav-item">
+        <i class="ph ph-plant"></i> Infographics
+    </a>
+
+    <a href="forecast.html" class="nav-item active">
+        <i class="ph ph-cloud-sun"></i> Forecast
+    </a>
+    <a href="satellite.html" class="nav-item">
+        <i class="ph ph-globe-hemisphere-west"></i> Satellite View
+    </a>
+</nav>
+  </aside>
+
+  <main class="main-content">
+    
+    <div class="top-controls">
+      <button class="theme-btn" id="theme-toggle" title="Toggle Theme">
+        <i class="ph ph-moon"></i>
+      </button>
+    </div>
+
+    <div class="container">
+      <div class="page-header">🌦 Live Weather & Rain Forecast Dashboard</div>
+
+      <div class="location-section">
+        <div class="location-name" id="location">Detecting location...</div>
+        <div class="weather-icon-large" id="mainIcon">🌤️</div>
+        <div class="main-temp" id="temp">--°C</div>
+        <div class="main-condition" id="condition">Loading...</div>
+        
+        <div class="suggestion" id="suggestionBox">
+          Loading smart suggestions...
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Humidity</span>
+            <span class="detail-tile-icon">💧</span>
+          </div>
+          <div class="detail-tile-value" id="humidity">--%</div>
+          <div class="detail-tile-subtitle" id="humidityDesc">Calculating...</div>
+          <div class="detail-tile-description" id="humidityDetail">Affects soil moisture and evaporation rate</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Wind</span>
+            <span class="detail-tile-icon">💨</span>
+          </div>
+          <div class="detail-tile-value" id="windSpeed">-- km/h</div>
+          <div class="detail-tile-subtitle" id="windDirection">--</div>
+          <div class="detail-tile-description" id="windDesc">Wind affects spray application timing</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Pressure</span>
+            <span class="detail-tile-icon">🌡️</span>
+          </div>
+          <div class="detail-tile-value" id="pressure">-- hPa</div>
+          <div class="detail-tile-subtitle">
+            <span class="pressure-indicator" id="pressureIndicator">Normal</span>
+          </div>
+          <div class="detail-tile-description" id="pressureDesc">Atmospheric pressure trend</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Visibility</span>
+            <span class="detail-tile-icon">👁️</span>
+          </div>
+          <div class="detail-tile-value" id="visibility">-- km</div>
+          <div class="detail-tile-subtitle" id="visibilityDesc">Excellent</div>
+          <div class="visibility-bar">
+            <div class="visibility-fill" id="visibilityBar" style="width: 0%"></div>
+          </div>
+          <div class="detail-tile-description">Clear conditions for field work</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">UV Index</span>
+            <span class="detail-tile-icon">☀️</span>
+          </div>
+          <div class="detail-tile-value" id="uvIndex">--</div>
+          <div class="detail-tile-subtitle" id="uvDesc">Calculating...</div>
+          <div class="detail-tile-description" id="uvDetail">Protection recommendation pending</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Rainfall (1h)</span>
+            <span class="detail-tile-icon">🌧️</span>
+          </div>
+          <div class="detail-tile-value" id="rain">-- mm</div>
+          <div class="detail-tile-subtitle" id="rainDesc">No rain</div>
+          <div class="detail-tile-description">Recent precipitation measurement</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Rain Probability</span>
+            <span class="detail-tile-icon">🌦️</span>
+          </div>
+          <div class="detail-tile-value" id="rainProb">--%</div>
+          <div class="detail-tile-subtitle" id="rainProbDesc">Chance of rain today</div>
+          <div class="detail-tile-description" id="rainProbDetail">Plan activities accordingly</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Feels Like</span>
+            <span class="detail-tile-icon">🌡️</span>
+          </div>
+          <div class="detail-tile-value" id="feelsLike">--°C</div>
+          <div class="detail-tile-subtitle" id="feelsLikeDesc">Apparent temperature</div>
+          <div class="detail-tile-description">Temperature as perceived by humans</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Sunrise</span>
+            <span class="detail-tile-icon">🌅</span>
+          </div>
+          <div class="detail-tile-value" id="sunrise">--:--</div>
+          <div class="detail-tile-subtitle" id="sunriseDesc">Morning golden hour</div>
+          <div class="detail-tile-description">Best time for early farm activities</div>
+        </div>
+
+        <div class="detail-tile">
+          <div class="detail-tile-header">
+            <span class="detail-tile-title">Sunset</span>
+            <span class="detail-tile-icon">🌇</span>
+          </div>
+          <div class="detail-tile-value" id="sunset">--:--</div>
+          <div class="detail-tile-subtitle" id="sunsetDesc">Evening golden hour</div>
+          <div class="detail-tile-description">Plan activities before darkness</div>
+        </div>
+      </div>
+
+      <div class="forecast-section">
+        <div class="forecast-title">📅 7-Day Weather Forecast</div>
+        <div class="forecast-container" id="forecastContainer">
+          <div style="text-align:center; padding: 20px; color: var(--text-muted);">Loading forecast data...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* --- 1. THEME TOGGLE LOGIC --- */
+    const toggleBtn = document.getElementById('theme-toggle');
+    const toggleIcon = toggleBtn.querySelector('i');
+    const html = document.documentElement;
+
+    const currentTheme = localStorage.getItem('theme') || 'dark';
+    applyTheme(currentTheme);
+
+    toggleBtn.addEventListener('click', () => {
+      const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(newTheme);
+    });
+
+    function applyTheme(theme) {
+      html.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      if(theme === 'dark') {
+        toggleIcon.className = 'ph ph-moon';
+      } else {
+        toggleIcon.className = 'ph ph-sun';
+      }
+    }
+
+    /* --- 2. WEATHER LOGIC --- */
+    const API_KEY = "a5ed46f12ece35084b926a40b42030c0";
+
+    function formatTime(date) {
+      let hours = date.getHours();
+      let minutes = date.getMinutes();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12; 
+      minutes = minutes < 10 ? '0' + minutes : minutes;
+      return hours + ':' + minutes + ' ' + ampm;
+    }
+
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(showWeather, handleLocationError);
+      } else {
+        alert("Geolocation is not supported by your browser");
+        handleLocationError();
+      }
+    }
+
+    function handleLocationError(error) {
+      console.warn("Location error:", error);
+      // Default to Pune, India if fails
+      showWeather({ coords: { latitude: 18.5204, longitude: 73.8567 } }); 
+    }
+
+    function showWeather(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      const currentUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+      const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+      // One Call API 2.5 is deprecated for free users, using standard calls. 
+      // UV Index endpoint in 2.5 might not work for all keys, handling gracefully.
+      const uvUrl = `https://api.openweathermap.org/data/2.5/uvi?lat=${lat}&lon=${lon}&appid=${API_KEY}`;
+
+      // 1. Current Weather
+      fetch(currentUrl)
+        .then(res => res.json())
+        .then(data => displayCurrentWeather(data))
+        .catch(err => console.error("Error fetching current weather:", err));
+
+      // 2. Forecast
+      fetch(forecastUrl)
+        .then(res => res.json())
+        .then(data => {
+          displayForecast(data);
+          // Extract Rain Prob from first forecast item
+          if (data.list && data.list.length > 0) {
+            const rainProb = data.list[0].pop ? (data.list[0].pop * 100).toFixed(0) : 0;
+            updateRainProbability(rainProb);
+          }
+        })
+        .catch(err => console.error("Error fetching forecast:", err));
+
+      // 3. UV Index
+      fetch(uvUrl)
+        .then(res => res.json())
+        .then(data => {
+          const uvIndex = data.value ? data.value.toFixed(1) : "N/A";
+          updateUVIndex(uvIndex);
+        })
+        .catch(err => {
+          console.warn("UV index fetch failed (likely API restriction).");
+          document.getElementById("uvIndex").innerText = "--";
+          document.getElementById("uvDesc").innerText = "Data unavailable";
+          document.getElementById("uvDetail").innerText = "";
+        });
+    }
+
+    function updateRainProbability(rainProb) {
+        document.getElementById("rainProb").innerText = rainProb + "%";
+        const probNum = parseInt(rainProb);
+        let probDesc = "", probDetail = "";
+        
+        if (probNum < 20) {
+          probDesc = "Very Low"; probDetail = "Safe for outdoor work";
+        } else if (probNum < 40) {
+          probDesc = "Low"; probDetail = "Light rain possible";
+        } else if (probNum < 60) {
+          probDesc = "Moderate"; probDetail = "Prepare for rain";
+        } else if (probNum < 80) {
+          probDesc = "High"; probDetail = "Postpone sensitive work";
+        } else {
+          probDesc = "Very High"; probDetail = "Avoid field activities";
+        }
+        document.getElementById("rainProbDesc").innerText = probDesc;
+        document.getElementById("rainProbDetail").innerText = probDetail;
+    }
+
+    function updateUVIndex(uvIndex) {
+        if(uvIndex === "N/A" || uvIndex === "--") return;
+        document.getElementById("uvIndex").innerText = uvIndex;
+        const uv = parseFloat(uvIndex);
+        let uvDesc = "", uvDetail = "";
+        
+        if (uv < 3) {
+          uvDesc = "Low"; uvDetail = "No protection needed";
+        } else if (uv < 6) {
+          uvDesc = "Moderate"; uvDetail = "Wear sunscreen";
+        } else if (uv < 8) {
+          uvDesc = "High"; uvDetail = "Hat & sunscreen required";
+        } else {
+          uvDesc = "Extreme"; uvDetail = "Avoid midday sun";
+        }
+        document.getElementById("uvDesc").innerText = uvDesc;
+        document.getElementById("uvDetail").innerText = uvDetail;
+    }
+
+    function displayCurrentWeather(data) {
+      const temp = data.main.temp.toFixed(1);
+      const feelsLike = data.main.feels_like.toFixed(1);
+      const humidity = data.main.humidity;
+      const pressure = data.main.pressure;
+      const visibility = (data.visibility / 1000).toFixed(1);
+      const condition = data.weather[0].main;
+      const description = data.weather[0].description;
+      const city = data.name;
+      const rain = data.rain ? data.rain["1h"] : 0;
+      const windSpeed = (data.wind.speed * 3.6).toFixed(1);
+      const windDeg = data.wind.deg;
+      const sunrise = data.sys.sunrise;
+      const sunset = data.sys.sunset;
+
+      document.getElementById("location").innerText = city;
+      document.getElementById("temp").innerText = temp + "°C";
+      document.getElementById("condition").innerText = description;
+      document.getElementById("mainIcon").innerText = getWeatherIcon(condition);
+
+      // Sun times
+      const sunriseTime = new Date(sunrise * 1000);
+      const sunsetTime = new Date(sunset * 1000);
+      document.getElementById("sunrise").innerText = formatTime(sunriseTime);
+      document.getElementById("sunset").innerText = formatTime(sunsetTime);
+      
+      const now = new Date();
+      if (now >= sunriseTime && now <= sunsetTime) {
+        const hoursToSunset = ((sunsetTime - now) / (1000 * 60 * 60)).toFixed(1);
+        document.getElementById("sunsetDesc").innerText = "In " + hoursToSunset + " hours";
+      } else {
+        document.getElementById("sunsetDesc").innerText = "Night time";
+      }
+      
+      const daylightHours = ((sunset - sunrise) / 3600).toFixed(1);
+      document.getElementById("sunriseDesc").innerText = "Daylight: " + daylightHours + " hrs";
+
+      // Feels Like
+      document.getElementById("feelsLike").innerText = feelsLike + "°C";
+      const tempDiff = parseFloat(feelsLike) - parseFloat(temp);
+      if (Math.abs(tempDiff) < 1) document.getElementById("feelsLikeDesc").innerText = "Similar to actual";
+      else if (tempDiff > 0) document.getElementById("feelsLikeDesc").innerText = "Feels warmer";
+      else document.getElementById("feelsLikeDesc").innerText = "Feels cooler";
+
+      // Humidity
+      document.getElementById("humidity").innerText = humidity + "%";
+      let humDesc = "", humDet = "";
+      if (humidity < 40) { humDesc = "Low"; humDet = "High evaporation"; }
+      else if (humidity < 70) { humDesc = "Moderate"; humDet = "Good conditions"; }
+      else { humDesc = "High"; humDet = "Disease risk high"; }
+      document.getElementById("humidityDesc").innerText = humDesc;
+      document.getElementById("humidityDetail").innerText = humDet;
+
+      // Wind
+      document.getElementById("windSpeed").innerText = windSpeed + " km/h";
+      document.getElementById("windDirection").innerHTML = getWindDirection(windDeg) + ` <span class="wind-direction" style="transform: rotate(${windDeg}deg)">➤</span>`;
+      let windDesc = "";
+      if(windSpeed < 10) windDesc = "Light breeze";
+      else if(windSpeed < 25) windDesc = "Moderate wind";
+      else windDesc = "Strong wind (Caution)";
+      document.getElementById("windDesc").innerText = windDesc;
+
+      // Pressure
+      document.getElementById("pressure").innerText = pressure + " hPa";
+      const pInd = document.getElementById("pressureIndicator");
+      if(pressure < 1005) { pInd.innerText = "Low"; pInd.className = "pressure-indicator pressure-low"; document.getElementById("pressureDesc").innerText = "Unstable weather"; }
+      else if(pressure > 1020) { pInd.innerText = "High"; pInd.className = "pressure-indicator pressure-high"; document.getElementById("pressureDesc").innerText = "Fair weather"; }
+      else { pInd.innerText = "Normal"; pInd.className = "pressure-indicator pressure-normal"; document.getElementById("pressureDesc").innerText = "Stable"; }
+
+      // Visibility
+      document.getElementById("visibility").innerText = visibility + " km";
+      const visBar = document.getElementById("visibilityBar");
+      let visDesc = "";
+      if(visibility > 9) { visDesc = "Excellent"; visBar.style.width = "100%"; }
+      else if(visibility > 5) { visDesc = "Good"; visBar.style.width = "70%"; }
+      else { visDesc = "Poor"; visBar.style.width = "30%"; }
+      document.getElementById("visibilityDesc").innerText = visDesc;
+
+      // Rain
+      document.getElementById("rain").innerText = (rain ? rain.toFixed(1) : "0") + " mm";
+      document.getElementById("rainDesc").innerText = rain > 0 ? (rain > 5 ? "Heavy" : "Light/Mod") : "No rain";
+
+      generateSuggestion(temp, humidity, condition, rain, windSpeed);
+    }
+
+    function getWindDirection(deg) {
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function displayForecast(data) {
+      const container = document.getElementById("forecastContainer");
+      container.innerHTML = "";
+      const daily = {};
+
+      data.list.forEach(item => {
+        const date = new Date(item.dt * 1000).toLocaleDateString();
+        if(!daily[date]) {
+          daily[date] = {
+            temp_max: item.main.temp_max,
+            temp_min: item.main.temp_min,
+            weather: item.weather[0],
+            pop: item.pop,
+            dt: item.dt
+          };
+        } else {
+          daily[date].temp_max = Math.max(daily[date].temp_max, item.main.temp_max);
+          daily[date].temp_min = Math.min(daily[date].temp_min, item.main.temp_min);
+          daily[date].pop = Math.max(daily[date].pop, item.pop);
+        }
+      });
+
+      Object.values(daily).slice(0, 7).forEach((day, i) => {
+        const d = new Date(day.dt * 1000);
+        const dayName = i === 0 ? "Today" : d.toLocaleDateString('en-US', { weekday: 'short' });
+        const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const icon = getWeatherIcon(day.weather.main);
+        const pop = (day.pop * 100).toFixed(0);
+
+        container.innerHTML += `
+          <div class="forecast-day">
+            <div class="forecast-date">${dayName}</div>
+            <div class="forecast-date-sub">${dateStr}</div>
+            <div class="forecast-icon">${icon}</div>
+            <div class="forecast-temp">${day.temp_max.toFixed(0)}° / ${day.temp_min.toFixed(0)}°</div>
+            <div class="forecast-rain">💧 ${pop}%</div>
+            <div class="forecast-description">${day.weather.main}</div>
+          </div>
+        `;
+      });
+    }
+
+    function getWeatherIcon(cond) {
+      const map = { 'Clear': '☀️', 'Clouds': '☁️', 'Rain': '🌧️', 'Drizzle': '🌦️', 'Thunderstorm': '⛈️', 'Snow': '❄️', 'Mist': '🌫️', 'Fog': '🌫️' };
+      return map[cond] || '🌤️';
+    }
+
+    function generateSuggestion(temp, hum, cond, rain, wind) {
+      let msg = "";
+      if (rain > 0) msg = "🌧 Rain detected. Skip irrigation. Postpone spraying.";
+      else if (wind > 25) msg = "💨 High wind. Do not spray chemicals. Risk of drift.";
+      else if (temp > 35) msg = "🔥 High Heat. Increase irrigation to prevent crop stress.";
+      else if (hum < 35) msg = "💧 Dry Air. Soil moisture loss high. Monitor crops.";
+      else msg = "✅ Conditions optimal. Proceed with standard activities.";
+      document.getElementById("suggestionBox").innerText = msg;
+    }
+
+    // Init
+    getLocation();
+  </script>
+</body>
+</html>

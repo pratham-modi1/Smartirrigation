@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TerraFlow - Monitoring</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      /* Dark Theme (Default) */
+      --bg-root: #050505;
+      --bg-sidebar: #0a0a0a;
+      --bg-card: #111111;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-main: #ffffff;
+      --text-muted: #888888;
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+      --accent-green: #00e676;
+      --hover-bg: rgba(255, 255, 255, 0.05);
+    }
+
+    [data-theme="light"] {
+      /* Light Theme Overrides */
+      --bg-root: #f0f2f5;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --text-main: #1a1a1a;
+      --text-muted: #666666;
+      --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.05);
+      --accent-green: #00c853; /* Slightly darker green for visibility on white */
+      --hover-bg: rgba(0, 0, 0, 0.05);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-root);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--glass-border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .brand {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      margin-bottom: 4px;
+      transition: all 0.2s;
+    }
+
+    .nav-item:hover {
+      background: var(--hover-bg);
+      color: var(--text-main);
+    }
+
+    .nav-item.active {
+      color: var(--accent-green);
+      background: rgba(0, 230, 118, 0.08);
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+      flex: 1;
+      padding: 30px 40px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    /* Header Area for Title + Toggle */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-text h1 {
+      font-size: 28px;
+      margin-bottom: 5px;
+    }
+    
+    .header-text p {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Theme Toggle Button */
+    .theme-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.05);
+      border-color: var(--accent-green);
+    }
+
+    /* ===== CHARTS ===== */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 400px);
+      gap: 24px;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-card);
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .canvas-wrapper {
+      flex: 1;
+      position: relative;
+    }
+  </style>
+</head>
+
+<body>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="ph-fill ph-plant" style="color: var(--accent-green); font-size: 28px;"></i>
+      TerraFlow
+    </div>
+
+<nav>
+    <a href="index3.html" class="nav-item">
+        <i class="ph ph-squares-four"></i> Overview
+    </a>
+    
+    <a href="monitoring.html" class="nav-item active">
+        <i class="ph ph-chart-line-up"></i> Monitoring
+    </a>
+
+    <a href="infographics.html" class="nav-item">
+        <i class="ph ph-plant"></i> Infographics
+    </a>
+
+    <a href="forecast.html" class="nav-item">
+        <i class="ph ph-cloud-sun"></i> Forecast
+    </a>
+    <a href="satellite.html" class="nav-item">
+        <i class="ph ph-globe-hemisphere-west"></i> Satellite View
+    </a>
+</nav>
+  </aside>
+
+  <main class="main-content">
+    
+    <div class="page-header">
+      <div class="header-text">
+        <h1>Historical Analysis</h1>
+        <p>Compare sensor trends to optimize farm performance.</p>
+      </div>
+      
+      <button class="theme-btn" id="theme-toggle" title="Toggle Theme">
+        <i class="ph ph-moon"></i>
+      </button>
+    </div>
+
+    <div class="chart-grid">
+
+      <div class="chart-card">
+        <div class="card-header">Climate Correlation</div>
+        <div class="canvas-wrapper"><canvas id="c1"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-header">Irrigation Efficiency</div>
+        <div class="canvas-wrapper"><canvas id="c2"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-header">Heat Impact on Soil</div>
+        <div class="canvas-wrapper"><canvas id="c3"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-header">Atmospheric Impact</div>
+        <div class="canvas-wrapper"><canvas id="c4"></canvas></div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // --- 1. THEME TOGGLE LOGIC ---
+    const toggleBtn = document.getElementById('theme-toggle');
+    const toggleIcon = toggleBtn.querySelector('i');
+    const html = document.documentElement;
+
+    // Check localStorage on load
+    const currentTheme = localStorage.getItem('theme') || 'dark';
+    applyTheme(currentTheme);
+
+    toggleBtn.addEventListener('click', () => {
+      const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(newTheme);
+    });
+
+    function applyTheme(theme) {
+      html.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      
+      // Change Icon: Moon for Dark mode active (to indicate "night"), Sun for Light mode
+      // Or typically: Sun icon shows when in Dark mode (click to go light), Moon when in Light (click to go dark).
+      // Let's stick to the prompt: "Moon icon changes to Sun"
+      if(theme === 'dark') {
+        toggleIcon.className = 'ph ph-moon'; // Shows moon when dark
+      } else {
+        toggleIcon.className = 'ph ph-sun';  // Shows sun when light
+      }
+
+      // Update charts to match new background colors if necessary
+      // (Chart.js has transparency so it usually adapts well automatically)
+    }
+
+
+    // --- 2. CHART LOGIC (Existing) ---
+    let charts = {};
+
+    function createGradient(ctx, color) {
+      const g = ctx.createLinearGradient(0, 0, 0, 350);
+      g.addColorStop(0, color.replace('1)', '0.3)'));
+      g.addColorStop(1, color.replace('1)', '0)'));
+      return g;
+    }
+
+    const options = {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      elements: { point: { radius: 0 }, line: { tension: 0.4, borderWidth: 3, fill: true } },
+      plugins: {
+        legend: {
+          position: 'top',
+          align: 'end',
+          labels: {
+            color: '#888' // You could make this dynamic if needed
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { color: '#888' } },
+        y: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { color: '#888' } }
+      }
+    };
+
+    function initCharts() {
+      charts.c1 = new Chart(document.getElementById('c1'), { type: 'line', data: { labels: [], datasets: [] }, options });
+      charts.c2 = new Chart(document.getElementById('c2'), { type: 'line', data: { labels: [], datasets: [] }, options });
+      charts.c3 = new Chart(document.getElementById('c3'), { type: 'line', data: { labels: [], datasets: [] }, options });
+      charts.c4 = new Chart(document.getElementById('c4'), { type: 'line', data: { labels: [], datasets: [] }, options });
+    }
+
+    let temp = 30, hum = 55, soil = 45, water = 80;
+
+    function generateData(points = 40) {
+      const arr = [];
+      for (let i = 0; i < points; i++) {
+        temp += (Math.random() - 0.5) * 1.5;
+        hum += (Math.random() - 0.5) * 3;
+        soil += (Math.random() - 0.5) * 2;
+        water -= Math.random() * 0.3;
+        if (water < 20) water = 80;
+
+        arr.push({
+          temperature: Math.round(temp),
+          humidity: Math.round(hum),
+          soil: Math.round(soil),
+          water: Math.round(water)
+        });
+      }
+      return arr;
+    }
+
+    function updateCharts() {
+      const data = generateData(40);
+      const labels = data.map((_, i) => "T" + i);
+      const t = data.map(d => d.temperature);
+      const h = data.map(d => d.humidity);
+      const s = data.map(d => d.soil);
+      const w = data.map(d => d.water);
+
+      // Colors
+      const red = 'rgba(239, 68, 68, 1)';
+      const blue = 'rgba(59, 130, 246, 1)';
+      const green = 'rgba(34, 197, 94, 1)';
+      const orange = 'rgba(249, 115, 22, 1)';
+
+      charts.c1.data = {
+        labels,
+        datasets: [
+          { label: 'Temp', data: t, borderColor: red, backgroundColor: createGradient(charts.c1.ctx, red) },
+          { label: 'Humidity', data: h, borderColor: blue, backgroundColor: createGradient(charts.c1.ctx, blue) }
+        ]
+      };
+      charts.c1.update();
+
+      charts.c2.data = {
+        labels,
+        datasets: [
+          { label: 'Soil', data: s, borderColor: green, backgroundColor: createGradient(charts.c2.ctx, green) },
+          { label: 'Tank', data: w, borderColor: orange, backgroundColor: createGradient(charts.c2.ctx, orange) }
+        ]
+      };
+      charts.c2.update();
+
+      charts.c3.data = {
+        labels,
+        datasets: [
+          { label: 'Temp', data: t, borderColor: red, backgroundColor: createGradient(charts.c3.ctx, red) },
+          { label: 'Soil', data: s, borderColor: green, backgroundColor: createGradient(charts.c3.ctx, green) }
+        ]
+      };
+      charts.c3.update();
+
+      charts.c4.data = {
+        labels,
+        datasets: [
+          { label: 'Humidity', data: h, borderColor: blue, backgroundColor: createGradient(charts.c4.ctx, blue) },
+          { label: 'Soil', data: s, borderColor: green, backgroundColor: createGradient(charts.c4.ctx, green) }
+        ]
+      };
+      charts.c4.update();
+    }
+
+    initCharts();
+    updateCharts();
+    setInterval(updateCharts, 5000);
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TerraFlow - Crop Intelligence Hub</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    /* ===== THEME VARIABLES & RESET ===== */
+    :root {
+      /* Core Colors */
+      --primary-green: #52B788;
+      --dark-green: #2D6A4F;
+      --accent-gold: #F2A154;
+
+      /* Dark Theme (Default) */
+      --bg-root: #050505;
+      --bg-sidebar: #0a0a0a;
+      --bg-card: #111111;
+      --bg-modal: #1a1a1a;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-main: #ffffff;
+      --text-muted: #888888;
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+      --hover-bg: rgba(255, 255, 255, 0.05);
+      
+      /* Card Gradient (Dark) */
+      --card-gradient: linear-gradient(145deg, #111111 0%, #0a0a0a 100%);
+      --modal-gradient: linear-gradient(145deg, #1a1a1a 0%, #111111 100%);
+      
+      /* Tips Background */
+      --tips-bg: rgba(255, 255, 255, 0.03);
+    }
+
+    [data-theme="light"] {
+      /* Light Theme Overrides */
+      --bg-root: #f0f2f5;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-modal: #ffffff;
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --text-main: #1a1a1a;
+      --text-muted: #666666;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.08);
+      --hover-bg: rgba(0, 0, 0, 0.05);
+
+      /* Card Gradient (Light) */
+      --card-gradient: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 249, 250, 0.95) 100%);
+      --modal-gradient: linear-gradient(145deg, #FFFFFF 0%, #F8F9FA 100%);
+
+      /* Tips Background */
+      --tips-bg: linear-gradient(135deg, rgba(82, 183, 136, 0.05), rgba(248, 249, 250, 1));
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-root);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--glass-border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: background 0.3s, border-color 0.3s;
+      z-index: 10;
+    }
+
+    .brand {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      margin-bottom: 4px;
+      transition: all 0.2s;
+    }
+
+    .nav-item:hover {
+      background: var(--hover-bg);
+      color: var(--text-main);
+    }
+
+    .nav-item.active {
+      color: var(--primary-green);
+      background: rgba(82, 183, 136, 0.15);
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+      flex: 1;
+      padding: 0; /* Removing padding here, handling in inner container */
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .content-wrapper {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 40px;
+    }
+
+    /* Theme Toggle Positioned Absolute in Main Content */
+    .top-controls {
+      position: absolute;
+      top: 30px;
+      right: 40px;
+      z-index: 100;
+    }
+
+    .theme-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.05);
+      border-color: var(--primary-green);
+    }
+
+    /* ===== CROP HUB STYLES ===== */
+    
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 60px;
+      margin-top: 20px;
+      animation: fadeInDown 1s ease-out;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .logo-icon {
+      font-size: 3rem;
+      filter: drop-shadow(0 4px 12px rgba(82, 183, 136, 0.4));
+    }
+
+    .header h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 3.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--dark-green) 0%, var(--primary-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+      letter-spacing: -1px;
+      line-height: 1.1;
+    }
+    
+    /* Adjust gradient text for dark mode visibility */
+    [data-theme="dark"] .header h1 {
+       background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+       -webkit-background-clip: text;
+    }
+
+    .header .subtitle {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-bottom: 20px;
+    }
+
+    .header .tagline {
+      display: inline-block;
+      padding: 6px 20px;
+      background: rgba(82, 183, 136, 0.1);
+      border: 1px solid rgba(82, 183, 136, 0.3);
+      border-radius: 50px;
+      color: var(--primary-green);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* Grid */
+    .crops-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+      margin-bottom: 60px;
+    }
+
+    /* Crop Card */
+    .crop-card {
+      background: var(--card-gradient);
+      border-radius: 20px;
+      padding: 32px 24px;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-card);
+      text-align: center;
+    }
+
+    .crop-card:hover {
+      transform: translateY(-10px);
+      border-color: var(--primary-green);
+    }
+
+    .crop-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary-green), var(--accent-gold));
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .crop-card:hover::before { opacity: 1; }
+
+    .crop-icon-wrapper {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(82, 183, 136, 0.1);
+      border-radius: 50%;
+      transition: transform 0.5s ease;
+    }
+
+    .crop-card:hover .crop-icon-wrapper {
+      transform: scale(1.1) rotate(10deg);
+      background: rgba(82, 183, 136, 0.2);
+    }
+
+    .crop-icon { font-size: 3.5rem; }
+
+    .crop-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .crop-subtitle {
+      color: var(--primary-green);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.9;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      padding: 20px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-content {
+      background: var(--modal-gradient);
+      border-radius: 24px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      position: relative;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      animation: slideUp 0.4s ease-out;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 20px; right: 20px;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.2);
+      color: white;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: background 0.3s;
+    }
+    
+    .close-btn:hover { background: rgba(0,0,0,0.5); }
+
+    .modal-header {
+      background: linear-gradient(135deg, var(--dark-green), var(--primary-green));
+      padding: 40px;
+      text-align: center;
+      position: relative;
+    }
+
+    .modal-header h2 {
+      font-size: 2.5rem;
+      color: white;
+      margin-bottom: 8px;
+    }
+
+    .modal-header p {
+      color: rgba(255, 255, 255, 0.9);
+      font-style: italic;
+    }
+
+    .modal-body { padding: 40px; color: var(--text-main); }
+
+    .info-section { margin-bottom: 30px; }
+
+    .info-section h3 {
+      font-size: 1.3rem;
+      color: var(--text-main);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .info-section h3::before {
+      content: '';
+      width: 4px; height: 20px;
+      background: var(--primary-green);
+      border-radius: 2px;
+    }
+
+    .description {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--text-main);
+      opacity: 0.9;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .info-item {
+      background: rgba(82, 183, 136, 0.08);
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+    }
+
+    .info-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--primary-green);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .info-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .tips-list { list-style: none; }
+
+    .tips-list li {
+      padding: 14px 14px 14px 40px;
+      margin-bottom: 10px;
+      background: var(--tips-bg);
+      border-radius: 10px;
+      position: relative;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--text-main);
+      border-left: 3px solid var(--primary-green);
+    }
+
+    .tips-list li::before {
+      content: '✓';
+      position: absolute;
+      left: 12px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--primary-green);
+      font-weight: bold;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 30px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 40px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-root); }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #444; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="ph-fill ph-plant" style="color: var(--primary-green); font-size: 28px;"></i>
+      TerraFlow
+    </div>
+
+  <nav>
+    <a href="index3.html" class="nav-item">
+        <i class="ph ph-squares-four"></i> Overview
+    </a>
+    
+    <a href="monitoring.html" class="nav-item">
+        <i class="ph ph-chart-line-up"></i> Monitoring
+    </a>
+
+    <a href="infographics.html" class="nav-item active">
+        <i class="ph ph-plant"></i> Infographics
+    </a>
+
+    <a href="forecast.html" class="nav-item">
+        <i class="ph ph-cloud-sun"></i> Forecast
+    </a>
+    <a href="satellite.html" class="nav-item">
+        <i class="ph ph-globe-hemisphere-west"></i> Satellite View
+    </a>
+</nav>
+  </aside>
+
+  <main class="main-content">
+    
+    <div class="top-controls">
+      <button class="theme-btn" id="theme-toggle" title="Toggle Theme">
+        <i class="ph ph-moon"></i>
+      </button>
+    </div>
+
+    <div class="content-wrapper">
+      <div class="header">
+        <div class="logo-section">
+          <span class="logo-icon">🌱</span>
+        </div>
+        <h1>TerraFlow Crop Intelligence</h1>
+        <p class="subtitle">Comprehensive Agricultural Knowledge Hub</p>
+        <span class="tagline">12 Essential Crops</span>
+      </div>
+
+      <div class="crops-grid">
+        <div class="crop-card" onclick="openModal('wheat')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🌾</span></div>
+          <h3 class="crop-name">Wheat</h3>
+          <p class="crop-subtitle">Staple Grain</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('rice')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🌾</span></div>
+          <h3 class="crop-name">Rice (Paddy)</h3>
+          <p class="crop-subtitle">Primary Staple</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('maize')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🌽</span></div>
+          <h3 class="crop-name">Maize (Corn)</h3>
+          <p class="crop-subtitle">Versatile Cereal</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('cotton')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">☁️</span></div>
+          <h3 class="crop-name">Cotton</h3>
+          <p class="crop-subtitle">Fiber Crop</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('sugarcane')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🎋</span></div>
+          <h3 class="crop-name">Sugarcane</h3>
+          <p class="crop-subtitle">Cash Crop</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('soybean')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🫘</span></div>
+          <h3 class="crop-name">Soybean</h3>
+          <p class="crop-subtitle">Protein Source</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('tomato')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🍅</span></div>
+          <h3 class="crop-name">Tomato</h3>
+          <p class="crop-subtitle">Vegetable Crop</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('potato')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🥔</span></div>
+          <h3 class="crop-name">Potato</h3>
+          <p class="crop-subtitle">Tuber Crop</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('onion')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🧅</span></div>
+          <h3 class="crop-name">Onion</h3>
+          <p class="crop-subtitle">Condiment</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('chilli')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🌶️</span></div>
+          <h3 class="crop-name">Chilli</h3>
+          <p class="crop-subtitle">Spice Crop</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('chickpea')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🫘</span></div>
+          <h3 class="crop-name">Chickpea</h3>
+          <p class="crop-subtitle">Pulse Crop</p>
+        </div>
+
+        <div class="crop-card" onclick="openModal('groundnut')">
+          <div class="crop-icon-wrapper"><span class="crop-icon">🥜</span></div>
+          <h3 class="crop-name">Groundnut</h3>
+          <p class="crop-subtitle">Oilseed</p>
+        </div>
+      </div>
+
+      <div class="footer">
+        <p>TerraFlow © 2026 | Cultivating Intelligence for Modern Agriculture</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal-content">
+      <button class="close-btn" onclick="closeModal()"><i class="ph ph-x"></i></button>
+      <div class="modal-header" id="modalHeader">
+        </div>
+      <div class="modal-body" id="modalBody">
+        </div>
+    </div>
+  </div>
+
+  <script>
+    /* --- Theme Toggle Logic --- */
+    const toggleBtn = document.getElementById('theme-toggle');
+    const toggleIcon = toggleBtn.querySelector('i');
+    const html = document.documentElement;
+
+    // Load saved theme or default to dark
+    const currentTheme = localStorage.getItem('theme') || 'dark';
+    applyTheme(currentTheme);
+
+    toggleBtn.addEventListener('click', () => {
+      const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(newTheme);
+    });
+
+    function applyTheme(theme) {
+      html.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      if(theme === 'dark') {
+        toggleIcon.className = 'ph ph-moon';
+      } else {
+        toggleIcon.className = 'ph ph-sun';
+      }
+    }
+
+    /* --- Crop Data & Modal Logic --- */
+    const cropData = {
+        wheat: {
+            icon: '🌾',
+            name: 'Wheat',
+            scientificName: 'Triticum aestivum',
+            description: 'Wheat is one of the world\'s most important cereal crops and a staple food for billions. It is primarily a rabi (winter) crop grown in temperate regions. Wheat grains are milled into flour for making bread, pasta, and various baked products. India is the second-largest wheat producer globally.',
+            climate: { temperature: '10-25°C', rainfall: '50-75 cm', soilType: 'Loamy, well-drained', soilPH: '6.0-7.5' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Crown root initiation, Flowering, Grain filling', frequency: 'Every 15-20 days', method: 'Furrow or Sprinkler' },
+            cultivation: { sowingTime: 'October-November', harvestTime: 'March-April', duration: '120-150 days', spacing: '20-25 cm between rows' },
+            tips: ['Use certified disease-free seeds', 'Apply pre-sowing irrigation', 'First irrigation at 20-25 days is critical', 'Control weeds early', 'Monitor for rust diseases', 'Harvest at 20-25% moisture']
+        },
+        rice: {
+            icon: '🌾',
+            name: 'Rice (Paddy)',
+            scientificName: 'Oryza sativa',
+            description: 'Rice is the primary staple food for more than half of the world\'s population. It is grown in flooded fields and requires warm, humid climate. Rice cultivation in India is predominantly done during the kharif season.',
+            climate: { temperature: '21-37°C', rainfall: '100-200 cm', soilType: 'Clay loam', soilPH: '5.5-6.5' },
+            irrigation: { waterRequirement: 'Very High', criticalStages: 'Transplanting, Tillering, Flowering', frequency: 'Continuous flooding', method: 'Flood or AWD' },
+            cultivation: { sowingTime: 'June-July (Kharif)', harvestTime: 'October-November', duration: '120-150 days', spacing: '20 x 15 cm' },
+            tips: ['Prepare nursery beds well', 'Transplant 21-25 day old seedlings', 'Maintain 2-5 cm standing water', 'Apply nitrogen in split doses', 'Control stem borers', 'Harvest when 85% grains are yellow']
+        },
+        maize: {
+            icon: '🌽',
+            name: 'Maize (Corn)',
+            scientificName: 'Zea mays',
+            description: 'Maize is a versatile cereal crop used for food, feed, and industrial purposes. It can be grown in both kharif and rabi seasons. Maize is rich in carbohydrates and is used to produce cornflakes, corn oil, and animal feed.',
+            climate: { temperature: '21-27°C', rainfall: '50-75 cm', soilType: 'Well-drained loamy', soilPH: '5.5-7.0' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Knee-high, Tasseling, Silking', frequency: 'Every 10-15 days', method: 'Furrow or Drip' },
+            cultivation: { sowingTime: 'June-July / Oct-Nov', harvestTime: 'Sep-Oct / Mar-Apr', duration: '80-110 days', spacing: '60-75 cm rows' },
+            tips: ['Use hybrid seeds', 'Ensure seed depth of 4-5 cm', 'Apply balanced fertilizers', 'Earthing up at knee-high stage', 'Control fall armyworm', 'Harvest at 20-25% moisture']
+        },
+        cotton: {
+            icon: '☁️',
+            name: 'Cotton',
+            scientificName: 'Gossypium spp.',
+            description: 'Cotton is the world\'s most important natural fiber crop. It is primarily grown as a kharif crop in tropical and subtropical regions. Cotton cultivation provides raw material for textile industry.',
+            climate: { temperature: '21-30°C', rainfall: '50-100 cm', soilType: 'Black cotton soil', soilPH: '6.0-8.0' },
+            irrigation: { waterRequirement: 'Moderate to High', criticalStages: 'Flowering, Boll development', frequency: 'Every 15-20 days', method: 'Furrow or Drip' },
+            cultivation: { sowingTime: 'May-June', harvestTime: 'Oct-Jan', duration: '150-180 days', spacing: '60-90 cm rows' },
+            tips: ['Use Bt cotton varieties', 'Treat seeds with fungicides', 'Maintain optimal plant population', 'Manage pink bollworm', 'Pick when bolls are fully open']
+        },
+        sugarcane: {
+            icon: '🎋',
+            name: 'Sugarcane',
+            scientificName: 'Saccharum officinarum',
+            description: 'Sugarcane is a major cash crop grown for sugar production. It is a long-duration crop requiring 10-18 months to mature. Byproducts like bagasse and molasses have industrial applications.',
+            climate: { temperature: '20-30°C', rainfall: '75-150 cm', soilType: 'Deep, fertile loamy', soilPH: '6.5-7.5' },
+            irrigation: { waterRequirement: 'Very High', criticalStages: 'Germination, Tillering', frequency: '7-10 days (Summer)', method: 'Furrow or Drip' },
+            cultivation: { sowingTime: 'Feb-Mar / Sep-Oct', harvestTime: 'Dec-Mar', duration: '10-18 months', spacing: '75-90 cm rows' },
+            tips: ['Use 3-bud setts', 'Treat setts with fungicides', 'Ensure proper earthing up', 'Apply nitrogen in split doses', 'Control red rot', 'Harvest at 18-20% brix']
+        },
+        soybean: {
+            icon: '🫘',
+            name: 'Soybean',
+            scientificName: 'Glycine max',
+            description: 'Soybean is a major oilseed and protein-rich crop. It is grown during the kharif season and fixes atmospheric nitrogen, improving soil fertility.',
+            climate: { temperature: '25-30°C', rainfall: '60-80 cm', soilType: 'Well-drained loamy', soilPH: '6.0-7.0' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Flowering, Pod development', frequency: '10-15 days if dry', method: 'Furrow or Sprinkler' },
+            cultivation: { sowingTime: 'June-July', harvestTime: 'Oct-Nov', duration: '90-110 days', spacing: '30-45 cm rows' },
+            tips: ['Treat with Rhizobium', 'Sow early in monsoon', 'Avoid waterlogging', 'Use phosphorus for nodules', 'Control yellow mosaic virus', 'Harvest when pods turn brown']
+        },
+        tomato: {
+            icon: '🍅',
+            name: 'Tomato',
+            scientificName: 'Solanum lycopersicum',
+            description: 'Tomato is a widely cultivated vegetable crop rich in vitamins and minerals. It can be grown throughout the year with proper irrigation.',
+            climate: { temperature: '20-25°C', rainfall: '60-150 cm', soilType: 'Well-drained loamy', soilPH: '6.0-7.0' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Flowering, Fruiting', frequency: 'Every 5-7 days', method: 'Drip irrigation' },
+            cultivation: { sowingTime: 'Year-round', harvestTime: '60-80 days after planting', duration: '120-150 days', spacing: '60x45 cm' },
+            tips: ['Raise seedlings in nursery', 'Stake determinate varieties', 'Apply mulch', 'Control blight diseases', 'Harvest at mature green/red stage']
+        },
+        potato: {
+            icon: '🥔',
+            name: 'Potato',
+            scientificName: 'Solanum tuberosum',
+            description: 'Potato is a major food crop requiring cool climate for tuber development. It is rich in carbohydrates and versatile in culinary use.',
+            climate: { temperature: '15-25°C', rainfall: '50-75 cm', soilType: 'Sandy loam', soilPH: '5.5-6.5' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Tuber initiation, Bulking', frequency: 'Every 7-10 days', method: 'Furrow or Sprinkler' },
+            cultivation: { sowingTime: 'Oct-Nov', harvestTime: 'Feb-Mar', duration: '90-120 days', spacing: '50-60 cm rows' },
+            tips: ['Use disease-free tubers', 'Chit tubers before planting', 'Earthing up is essential', 'Maintain moisture during bulking', 'Stop water 10 days before harvest']
+        },
+        onion: {
+            icon: '🧅',
+            name: 'Onion',
+            scientificName: 'Allium cepa',
+            description: 'Onion is an essential vegetable crop used for flavoring. It can be grown in multiple seasons based on variety selection.',
+            climate: { temperature: '13-25°C', rainfall: '65-100 cm', soilType: 'Sandy loam', soilPH: '6.0-7.0' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Bulb development', frequency: 'Every 5-7 days', method: 'Furrow or Drip' },
+            cultivation: { sowingTime: 'Oct-Nov / Jun-Jul', harvestTime: 'Feb-Mar / Oct-Nov', duration: '120-150 days', spacing: '15 x 10 cm' },
+            tips: ['Transplant 6-8 week seedlings', 'Avoid excess nitrogen', 'Stop irrigation before harvest', 'Control thrips', 'Cure bulbs in shade']
+        },
+        chilli: {
+            icon: '🌶️',
+            name: 'Chilli',
+            scientificName: 'Capsicum annuum',
+            description: 'Chilli is a major spice crop grown for its pungent fruits. India is the largest producer and exporter of chilli in the world.',
+            climate: { temperature: '20-30°C', rainfall: '60-120 cm', soilType: 'Well-drained loamy', soilPH: '6.0-7.0' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Flowering, Fruit setting', frequency: 'Every 7-10 days', method: 'Drip irrigation' },
+            cultivation: { sowingTime: 'Jun-Jul / Jan-Feb', harvestTime: 'Sep-Oct / May-Jun', duration: '150-180 days', spacing: '60 x 45 cm' },
+            tips: ['Transplant in evening', 'Apply organic manure', 'Mulching helps', 'Control leaf curl virus', 'Harvest green chillies at 40-50 days']
+        },
+        chickpea: {
+            icon: '🫘',
+            name: 'Chickpea',
+            scientificName: 'Cicer arietinum',
+            description: 'Chickpea (Gram) is a major pulse crop and source of protein. It enriches soil through nitrogen fixation.',
+            climate: { temperature: '20-30°C', rainfall: '60-90 cm', soilType: 'Loamy to clayey', soilPH: '6.0-7.5' },
+            irrigation: { waterRequirement: 'Low', criticalStages: 'Flowering, Pod formation', frequency: '1-2 irrigations', method: 'Furrow' },
+            cultivation: { sowingTime: 'Oct-Nov', harvestTime: 'Feb-Mar', duration: '100-130 days', spacing: '30 x 10 cm' },
+            tips: ['Treat seeds with Rhizobium', 'Ensure good drainage', 'Sow at 5-8 cm depth', 'Avoid water at flowering', 'Control pod borer']
+        },
+        groundnut: {
+            icon: '🥜',
+            name: 'Groundnut',
+            scientificName: 'Arachis hypogaea',
+            description: 'Groundnut is a major oilseed crop. It is unique as it develops pods underground (pegging).',
+            climate: { temperature: '20-30°C', rainfall: '50-75 cm', soilType: 'Sandy loam', soilPH: '6.0-6.5' },
+            irrigation: { waterRequirement: 'Moderate', criticalStages: 'Flowering, Pegging', frequency: 'Every 10-15 days', method: 'Furrow or Sprinkler' },
+            cultivation: { sowingTime: 'Jun-Jul / Jan-Feb', harvestTime: 'Oct-Nov / May-Jun', duration: '100-130 days', spacing: '30x10 cm' },
+            tips: ['Inoculate with Rhizobium', 'Apply gypsum at flowering', 'Maintain moisture at pegging', 'Control tikka disease', 'Harvest when leaves yellow']
+        }
+    };
+
+    function openModal(cropName) {
+        const crop = cropData[cropName];
+        if(!crop) return;
+        
+        const modal = document.getElementById('modalOverlay');
+        const header = document.getElementById('modalHeader');
+        const body = document.getElementById('modalBody');
+
+        // Set header
+        header.innerHTML = `
+            <div style="font-size: 4rem; margin-bottom: 10px;">${crop.icon}</div>
+            <h2>${crop.name}</h2>
+            <p>${crop.scientificName}</p>
+        `;
+
+        // Set body
+        body.innerHTML = `
+            <div class="info-section">
+                <p class="description">${crop.description}</p>
+            </div>
+
+            <div class="info-section">
+                <h3><i class="ph-fill ph-sun-dim"></i> Climate Requirements</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Temperature</div>
+                        <div class="info-value">${crop.climate.temperature}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Rainfall</div>
+                        <div class="info-value">${crop.climate.rainfall}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Soil Type</div>
+                        <div class="info-value">${crop.climate.soilType}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Soil pH</div>
+                        <div class="info-value">${crop.climate.soilPH}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3><i class="ph-fill ph-drop"></i> Irrigation</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Water Need</div>
+                        <div class="info-value">${crop.irrigation.waterRequirement}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Critical Stages</div>
+                        <div class="info-value">${crop.irrigation.criticalStages}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Frequency</div>
+                        <div class="info-value">${crop.irrigation.frequency}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3><i class="ph-fill ph-plant"></i> Cultivation</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Sowing</div>
+                        <div class="info-value">${crop.cultivation.sowingTime}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Harvest</div>
+                        <div class="info-value">${crop.cultivation.harvestTime}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Duration</div>
+                        <div class="info-value">${crop.cultivation.duration}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Spacing</div>
+                        <div class="info-value">${crop.cultivation.spacing}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3><i class="ph-fill ph-lightbulb"></i> Farming Tips</h3>
+                <ul class="tips-list">
+                    ${crop.tips.map(tip => `<li>${tip}</li>`).join('')}
+                </ul>
+            </div>
+        `;
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(event) {
+        if (event && event.target.closest('.modal-content') && !event.target.closest('.close-btn')) return;
+        const modal = document.getElementById('modalOverlay');
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    // Close on Escape key
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') closeModal();
+    });
+  </script>
+</body>
+</html>
